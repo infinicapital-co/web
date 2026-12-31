@@ -85,6 +85,15 @@ h2{font:800 clamp(1.9rem,4.4vw,3.4rem)/1.05 Archivo;letter-spacing:-.03em;text-t
 .numcell .k{font:700 11px/1 "Space Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--red);margin-bottom:16px}
 .numcell .v{font:800 clamp(1.2rem,2.2vw,1.7rem)/1.15 Archivo;letter-spacing:-.02em;text-transform:uppercase}
 .numcell .s{margin-top:10px;font-size:13.5px;color:var(--mut)}
+.title-row{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;border-bottom:1.5px solid var(--line);padding:72px 0 0}
+.title-label{grid-column:1/4;font:700 12px/1 "Space Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.title-body{grid-column:4/13;padding-bottom:64px}
+table.ops{width:100%;border-collapse:collapse;border:1.5px solid var(--line);margin:30px 0 10px;font:14px/1.55 Inter,sans-serif}
+table.ops th{font:700 11px/1.3 "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;text-align:left;padding:12px 14px;border-bottom:1.5px solid var(--line);background:var(--paper2)}
+table.ops td{padding:12px 14px;border-bottom:1px solid var(--hair);vertical-align:top;color:#33322e}
+table.ops tr:last-child td{border-bottom:0}
+table.ops td b{color:var(--ink);font-weight:700}
+table.ops td .mono{font:400 11.5px/1.4 "Space Mono",monospace;color:var(--mut);display:block;margin-top:3px}
 .qband{background:var(--ink);color:var(--paper);padding:96px 0;border-bottom:1.5px solid var(--line)}
 .qband .q{font:900 clamp(1.8rem,4.6vw,3.6rem)/1.12 Archivo;letter-spacing:-.03em;text-transform:uppercase;max-width:24ch}
 .qband .q .r{color:var(--red)}
@@ -130,13 +139,12 @@ footer .r{color:var(--red)}
       <!-- CHANGED: added tabindex -->
       <span class="dd-toggle" tabindex="0">QFactory</span>
       <div class="dd-menu">
+        <a href="machine.html">The Machine</a>
         <a href="blackboard.html">Blackboard</a>
-        <a href="orchestration.html">Orchestration</a>
         <a href="automation.html">Trading Automation</a>
         <a href="resilience.html">Resilience</a>
       </div>
     </div>
-    <a href="performance.html">Performance</a>
     <a href="index.html#contact">Contact</a>
   </nav>
 </div></header>
@@ -144,7 +152,7 @@ footer .r{color:var(--red)}
 <section class="hero">
   <div class="wrap hero-in">
     <div class="hero-type">
-      <div class="kick">Finding Alpha — Est. Hyderabad</div>
+      <div class="kick">Seeking Alpha</div>
       <h1>Quant.<br>Capital.<br><span class="r">Edge.</span></h1>
     </div>
     <div class="stamp"><div class="in">Proprietary<br>capital<br>■<br>Systematic</div></div>
@@ -153,8 +161,8 @@ footer .r{color:var(--red)}
     <p class="hero-sub">Infini Capital is a quantitative investment firm focused on repeatable, risk-adjusted edges in liquid markets — systematic analysis and execution across Indian and U.S. markets.</p>
     <div class="hero-meta">
       <div class="row"><span>REGIME</span><b>SHORT-HORIZON</b></div>
-      <div class="row"><span>ARCHITECTURE</span><b>HUMAN-LED / AI</b></div>
-      <div class="row"><span>ALPHA ENGINE</span><b>LIQUIDITY · FLOW</b></div>
+      <div class="row"><span>ARCHITECTURE</span><b>SYSTEMATIC · RISK-AWARE</b></div>
+      <div class="row"><span>APPROACH</span><b>REPEATABLE EDGES</b></div>
       <div class="row"><span>UNIVERSE</span><b>IN · US</b></div>
     </div>
   </div>
@@ -170,12 +178,12 @@ footer .r{color:var(--red)}
     <div class="band-label reveal">(01) — About</div>
     <div class="band-body">
       <h2 class="reveal">Process quality, robust risk, continuous improvement.</h2>
-      <p class="txt reveal">The process blends systematic analysis and execution across Indian and U.S. markets, spanning equities, ETFs, bullion, futures, and selective event-driven opportunities.</p>
-      <p class="txt reveal">The emphasis remains on process quality, robust risk management, and continuous improvement of the underlying investment framework.</p>
+      <p class="txt reveal">Infini Capital is a quantitative investment firm focused on repeatable, risk-adjusted edges in liquid markets — systematic analysis and execution across Indian and U.S. markets, spanning equities, ETFs, bullion, futures, and selective event-driven opportunities.</p>
+      <p class="txt reveal">The firm trades proprietary capital only. The emphasis remains on process quality, robust risk management, and continuous improvement of the underlying investment framework.</p>
       <div class="nums">
-        <div class="numcell reveal"><div class="k">Market Regime</div><div class="v">Intraday,<br>short-horizon</div><div class="s">Risk-aware stance by default.</div></div>
-        <div class="numcell reveal"><div class="k">Architecture</div><div class="v">Systematic,<br>human-led</div><div class="s">AI-powered where it compounds.</div></div>
-        <div class="numcell reveal"><div class="k">Alpha Engine</div><div class="v">Liquidity &amp;<br>flow dynamics</div><div class="s">The primary edge hypothesis.</div></div>
+        <div class="numcell reveal"><div class="k">Stance</div><div class="v">Systematic,<br>risk-aware</div><div class="s">Repeatable, risk-adjusted edges by default.</div></div>
+        <div class="numcell reveal"><div class="k">Markets</div><div class="v">Indian<br>&amp; U.S.</div><div class="s">Liquid markets, equities, ETFs, bullion, futures.</div></div>
+        <div class="numcell reveal"><div class="k">Capital</div><div class="v">Proprietary,<br>selective</div><div class="s">Risk-aware deployment; never continuous.</div></div>
       </div>
     </div>
   </div>

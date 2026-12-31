@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The Machine | Infini Capital</title>
+<meta name="description" content="How Infini Capital's trading machine works — six handler cores, a live local signal generator, layered risk, and a manual quality-control layer." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2f0ea; --paper2:#e9e6de; --ink:#141412; --mut:#6f6c64;
+  --red:#e03e1b; --line:#141412; --hair:rgba(20,20,18,.16);
+  --max:1240px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:var(--red);color:var(--paper)}
+.wrap{width:min(calc(100% - 48px),var(--max));margin:0 auto}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1.5px solid var(--line)}
+.nav{height:70px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;font:800 13px/1 Archivo;letter-spacing:.16em;text-transform:uppercase}
+.brand .sq{width:14px;height:14px;background:var(--red)}
+/* CHANGED */
+.navlinks{display:flex;align-items:stretch;height:100%;gap:0;font:600 12px/1 Archivo;letter-spacing:.1em;text-transform:uppercase}
+/* CHANGED */
+.navlinks a{display:flex;align-items:center;padding:0 18px;border-left:1.5px solid var(--line)}
+.navlinks a:last-child{border-right:1.5px solid var(--line)}
+.navlinks a:hover,.navlinks a.active{background:var(--ink);color:var(--paper)}
+/* CHANGED */
+.dd{position:relative;display:flex;align-items:stretch;border-left:1.5px solid var(--line)}
+/* CHANGED */
+.dd-toggle{display:inline-flex;align-items:center;gap:8px;padding:0 18px;cursor:pointer;user-select:none}
+/* CHANGED */
+.dd:hover .dd-toggle,.dd:focus-within .dd-toggle{background:var(--ink);color:var(--paper)}
+/* CHANGED */
+.dd-toggle:after{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-top:-3px;transition:transform .15s}
+/* CHANGED */
+.dd:hover .dd-toggle:after,.dd:focus-within .dd-toggle:after{transform:rotate(225deg);margin-top:3px}
+/* CHANGED */
+.dd-menu{position:absolute;top:100%;left:-1.5px;min-width:220px;background:var(--paper);border:1.5px solid var(--line);box-shadow:8px 8px 0 rgba(20,20,18,.14);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;z-index:60}
+.dd:hover .dd-menu,.dd:focus-within .dd-menu{opacity:1;visibility:visible;transform:translateY(0)}
+/* CHANGED */
+.dd-menu a{display:block;padding:14px 16px;border-left:0;border-top:1px solid var(--hair);font:600 11.5px/1 Archivo;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.dd-menu a:first-child{border-top:0}
+.dd-menu a:hover{background:var(--ink);color:var(--paper)}
+.dd-menu a.active{color:var(--red)}
+.hero{border-bottom:1.5px solid var(--line);position:relative;overflow:hidden}
+.hero-in{display:grid;grid-template-columns:repeat(12,1fr);gap:0}
+.hero-type{grid-column:1/10;padding:84px 0 70px}
+.kick{font:700 12px/1 "Space Mono",monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin-bottom:34px}
+h1{font:900 clamp(3.4rem,9.4vw,8.6rem)/0.92 Archivo,sans-serif;letter-spacing:-.035em;text-transform:uppercase}
+h1 .o{color:transparent;-webkit-text-stroke:2px var(--ink)}
+h1 .r{color:var(--red)}
+.hero-sub{grid-column:1/7;padding:0 0 70px;font-size:17px;line-height:1.65;color:#33322e;max-width:52ch}
+.hero-meta{grid-column:9/13;padding:0 0 70px;align-self:end;font:400 12.5px/1.9 "Space Mono",monospace;color:var(--mut)}
+.hero-meta b{color:var(--ink);font-weight:700}
+.hero-meta .row{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--hair);padding:7px 0}
+.stamp{position:absolute;right:-30px;top:40px;width:150px;height:150px;border:1.5px solid var(--ink);border-radius:50%;display:grid;place-items:center;font:700 10px/1.5 "Space Mono",monospace;text-align:center;letter-spacing:.18em;text-transform:uppercase;transform:rotate(12deg);background:var(--paper)}
+.stamp .in{width:118px;height:118px;border:1px solid var(--hair);border-radius:50%;display:grid;place-items:center;padding:10px}
+.rule-tape{border-bottom:1.5px solid var(--line);background:var(--ink);color:var(--paper);overflow:hidden}
+.rule-tape .t{display:flex;width:max-content;animation:mq 30s linear infinite}
+.rule-tape span{padding:12px 0;font:700 12px/1 Archivo;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+.rule-tape span:after{content:"■";color:var(--red);margin:0 26px;font-size:9px;vertical-align:2px}
+@keyframes mq{to{transform:translateX(-50%)}}
+.band{border-bottom:1.5px solid var(--line);padding:80px 0;scroll-margin-top:90px}
+.band-in{display:grid;grid-template-columns:repeat(12,1fr);gap:24px}
+.band-label{grid-column:1/4;font:700 12px/1 "Space Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.band-body{grid-column:4/13}
+h2{font:800 clamp(1.7rem,3.6vw,2.8rem)/1.05 Archivo;letter-spacing:-.03em;text-transform:uppercase;max-width:24ch}
+.band-body .txt{margin-top:22px;font-size:16px;color:#33322e;max-width:70ch}
+.band-body .txt+.txt{margin-top:14px}
+.definition{margin:30px 0;padding:26px 28px;border-left:3px solid var(--red);background:var(--paper2)}
+.definition strong{display:block;font:800 15px/1 Archivo;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}
+.definition span{color:#33322e;font-size:15px;line-height:1.6}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1.5px solid var(--line);margin:34px 0 10px}
+.flow-step{padding:22px 18px;border-right:1.5px solid var(--line);position:relative;min-width:0}
+.flow-step:last-child{border-right:0}
+.flow-step:not(:last-child):after{content:"→";position:absolute;right:-9px;top:20px;color:var(--red);font:700 14px/1 "Space Mono";z-index:2;background:var(--paper);padding:0 1px}
+.flow-id{font:700 10px/1 "Space Mono",monospace;letter-spacing:.14em;color:var(--red)}
+.flow-step h3{font:800 16px/1.15 Archivo;text-transform:uppercase;margin:14px 0 7px;letter-spacing:-.01em}
+.flow-step p{font-size:12.5px;color:var(--mut);line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1.5px solid var(--line);margin:34px 0 10px}
+.feature{padding:26px 22px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);min-width:0}
+.feature:nth-child(3n){border-right:0}
+.feature h3{font:800 16px/1.2 Archivo;text-transform:uppercase;margin:0 0 10px;letter-spacing:-.01em}
+.feature p{color:#33322e;font-size:13.5px;margin:0;line-height:1.55}
+.architecture{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1.5px solid var(--line);margin:34px 0 10px}
+.arch-box{padding:28px 24px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);min-width:0}
+.arch-box:nth-child(2n){border-right:0}
+.arch-box h3{font:800 17px/1.2 Archivo;text-transform:uppercase;margin:0 0 10px;letter-spacing:-.01em}
+.arch-box p{color:#33322e;font-size:14px;margin:0;line-height:1.55}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1.5px solid var(--line);margin:30px 0 10px}
+.list-item,.list>div{padding:18px 20px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);color:#33322e;font-size:14px;min-width:0}
+.list-item:nth-child(2n),.list>div:nth-child(2n){border-right:0}
+.list-item b,.list>div b{color:var(--ink);font-weight:700}
+.callout{margin-top:26px;padding:24px 26px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);font-size:15px;line-height:1.6}
+.callout b{color:var(--red);font-weight:800}
+table.ops{width:100%;border-collapse:collapse;border:1.5px solid var(--line);margin:30px 0 10px;font:14px/1.55 Inter,sans-serif}
+table.ops th{font:700 11px/1.3 "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;text-align:left;padding:12px 14px;border-bottom:1.5px solid var(--line);background:var(--paper2)}
+table.ops td{padding:12px 14px;border-bottom:1px solid var(--hair);vertical-align:top;color:#33322e}
+table.ops tr:last-child td{border-bottom:0}
+table.ops td b{color:var(--ink);font-weight:700}
+table.ops td .mono{font:400 11.5px/1.4 "Space Mono",monospace;color:var(--mut);display:block;margin-top:3px}
+footer{padding:30px 0 44px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font:700 11px/1 "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+footer .r{color:var(--red)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .65s,transform .65s}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:860px){
+  .hero-type,.hero-sub,.hero-meta{grid-column:1/13}
+  .band-label{grid-column:1/13}.band-body{grid-column:1/13}
+  .flow{grid-template-columns:1fr 1fr}
+  .flow-step{border-bottom:1.5px solid var(--line)}
+  .flow-step:nth-child(2n){border-right:0}
+  .flow-step:nth-last-child(-n+2){border-bottom:0}
+  .flow-step:not(:last-child):after{display:none}
+  .cards{grid-template-columns:1fr}
+  .feature{border-right:0}
+  .architecture,.list{grid-template-columns:1fr}
+  .arch-box,.list-item,.list>div{border-right:0}
+  .arch-box:last-child,.list-item:last-child,.list>div:last-child{border-bottom:0}
+  .stamp{display:none}
+  /* CHANGED */
+  .navlinks a{padding:0 12px}
+  .dd-toggle{padding:0 12px}
+  .dd-menu a{padding:14px 16px}
+  .navlinks{font-size:10.5px}
+}
+/* CHANGED */
+@media(max-width:560px){
+  .navlinks > a:not(:last-child){display:none}
+}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.rule-tape .t{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="index.html"><span class="sq"></span>Infini Capital</a>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="index.html#about">About</a>
+    <a href="index.html#approach">Approach</a>
+    <div class="dd">
+      <!-- CHANGED: added tabindex -->
+      <span class="dd-toggle" tabindex="0">QFactory</span>
+      <div class="dd-menu">
+        <a href="machine.html" class="active">The Machine</a>
+        <a href="blackboard.html">Blackboard</a>
+        <a href="automation.html">Trading Automation</a>
+        <a href="resilience.html">Resilience</a>
+      </div>
+    </div>
+    <a href="index.html#contact">Contact</a>
+  </nav>
+</div></header>
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-type">
+      <div class="kick">The Machine — QFactory</div>
+      <h1>The<span class="o"> mac</span><span class="r">hine</span></h1>
+    </div>
+    <div class="stamp"><div class="in">Six cores<br>one architecture<br>■<br>Risk first</div></div>
+  </div>
+  <div class="wrap hero-in">
+    <p class="hero-sub">What the firm actually runs: six handler cores, a live local signal generator, layered risk, and a manual quality-control layer — free, local, and rebuildable.</p>
+    <div class="hero-meta">
+      <div class="row"><span>CORES</span><b>SIX (FIVE LIVE)</b></div>
+      <div class="row"><span>SIGNALS</span><b>LOCAL · SCORED</b></div>
+      <div class="row"><span>RISK</span><b>LAYERED</b></div>
+      <div class="row"><span>COST</span><b>ZERO</b></div>
+    </div>
+  </div>
+</section>
+
+<div class="rule-tape" aria-hidden="true"><div class="t">
+  <span>SIX CORES</span><span>SIGNAL ENGINE</span><span>RUNNERS</span><span>LAYERED RISK</span><span>MANUAL QC</span><span>REBUILDABLE</span>
+  <span>SIX CORES</span><span>SIGNAL ENGINE</span><span>RUNNERS</span><span>LAYERED RISK</span><span>MANUAL QC</span><span>REBUILDABLE</span>
+</div></div>
+
+<section class="band" id="cores">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(01) — The cores</div>
+    <div class="band-body">
+      <h2 class="reveal">Six handler cores. One architecture.</h2>
+      <p class="txt reveal">The automated engine is the YAuto family: six handler cores — A / F / T / U / X / Z — one per broker (Angel One, Fyers, Flattrade, Upstox, Dhan, Zerodha), one of which (T) was deliberately retired; the live set is five. G and R are long/short runner expressions across those cores, not separate systems.</p>
+      <p class="txt reveal">All cores share one execution architecture. One position at a time per runner; a maximum of five trades per runner per day; sequential, never stacked. The fleet runs on proprietary capital with per-broker live limits — capital allocation across divisions is manual, deliberate, and buffer-first.</p>
+      <div class="callout reveal"><b>The discipline:</b> one position at a time, defined daily limits, and no core that operates outside the shared architecture.</div>
+    </div>
+  </div>
+</section>
+<section class="band" id="workflow">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(02) — The method, end to end</div>
+    <div class="band-body">
+      <h2 class="reveal">From signal environment to recorded exit.</h2>
+      <p class="txt reveal">The machine turns stored market data into qualified, scored candidates; qualified candidates become sized, protected, logged orders; every order is managed to a predefined target and stop; every session ends flat; every trade is logged and reviewed.</p>
+      <div class="flow">
+        <div class="flow-step reveal"><div class="flow-id">01 / ENVIRONMENT</div><h3>Signal environment</h3><p>Stored market data is gathered and normalized into the working context.</p></div>
+        <div class="flow-step reveal"><div class="flow-id">02 / SELECT</div><h3>Selection &amp; eligibility</h3><p>Candidates are scored and filtered against defined eligibility rules.</p></div>
+        <div class="flow-step reveal"><div class="flow-id">03 / SIZE</div><h3>Sizing &amp; entry</h3><p>Fixed-fractional sizing; entry only within defined rules and limits.</p></div>
+        <div class="flow-step reveal"><div class="flow-id">04 / MANAGE</div><h3>Target / stop</h3><p>Every order carries a predefined target and stop from the moment it is placed.</p></div>
+        <div class="flow-step reveal"><div class="flow-id">05 / RECORD</div><h3>Exit &amp; daily state</h3><p>Sessions end flat; every trade is logged and reviewed for audit.</p></div>
+      </div>
+      <p class="txt reveal">Every stage writes to a shared operational trail, enabling full post-trade reconstruction.</p>
+    </div>
+  </div>
+</section>
+<section class="band" id="signal-engine">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(03) — The signal engine</div>
+    <div class="band-body">
+      <h2 class="reveal">Local signals. Scored, never guessed.</h2>
+      <p class="txt reveal">A live local Signal Generator scans a liquid ~750-stock Nifty Total universe on a ~5-minute cycle and publishes scored candidates to a local database, which the cores consume under a freshness guard. One core has already flipped to the generator source; the rest flip one at a time, operator-paced.</p>
+      <p class="txt reveal">AI never generates or scores signals. Local AI is commentary-only — the signals come from defined rules and stored data, not from a model's guess.</p>
+      <div class="definition reveal"><strong>Freshness guard</strong><span>Candidates carry a timestamp; the cores only act on signals within a defined freshness window, so stale data never becomes a trade.</span></div>
+    </div>
+  </div>
+</section>
+<section class="band" id="risk">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(04) — Risk, layered</div>
+    <div class="band-body">
+      <h2 class="reveal">A stack, not a single engine.</h2>
+      <p class="txt reveal">Risk is not one engine but a stack: trade level (fixed-fractional sizing, predefined target and stop on every trade) → runner level (position counts, daily cutoffs) → division level (hard rules, not bypassable without code changes) → firm level (capital buckets, a substantial idle buffer, founder oversight).</p>
+      <p class="txt reveal">There is no centralized risk engine — risk is distributed and coordinated through visibility and judgment. The firm deliberately runs a substantial share of capital idle as a drawdown cushion.</p>
+      <div class="callout reveal"><b>The principle:</b> hard rules that cannot be bypassed without code changes — and capital kept back on purpose.</div>
+    </div>
+  </div>
+</section>
+<section class="band" id="manual-qc">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(05) — The manual QC layer</div>
+    <div class="band-body">
+      <h2 class="reveal">A human check, by design.</h2>
+      <p class="txt reveal">YTradeManual executes through broker terminals under the founder's hand. Its looser rule enforcement is deliberate design — a manual quality-control layer, not a defect: a human check on a system-driven firm.</p>
+      <p class="txt reveal">The layer exists so that automation is never the only pair of eyes on the operation. Every division keeps a tradebook, P&amp;L record, and exception log; every trade is logged with entry/exit, charges, net P&amp;L, and review notes.</p>
+    </div>
+  </div>
+</section>
+<section class="band" id="free-local">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(06) — Free, local, rebuildable</div>
+    <div class="band-body">
+      <h2 class="reveal">Zero paid feeds. Zero cloud.</h2>
+      <p class="txt reveal">Everything runs on the founder's machine: free public data sources, a local research database, local AI for commentary, self-built pipelines. No paid feeds, no cloud subscriptions, no tick data.</p>
+      <p class="txt reveal">The entire operating environment fits in a small weekly backup and can be rebuilt from it. Recovery is a real, observed capability — the fleet resumes mid-trade state exactly after restarts, proven by live operator restarts. A formally tested restore drill has not yet been performed; that gap is stated honestly rather than claimed away.</p>
+      <div class="callout reveal"><b>The stack:</b> free, local, and rebuildable — with the honest caveat that drills are untested.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="divisions" style="border-bottom:0">
+  <div class="wrap band-in">
+    <div class="band-label reveal">(07) — The divisions &amp; highlights</div>
+    <div class="band-body">
+      <h2 class="reveal">The operating divisions.</h2>
+      <p class="txt reveal">Each division is a focused operating unit with its own rules, risk limits, and evidence trail. The highlights below are high-level figures only; every number is substantiated by broker reports and carries its scope qualifier.</p>
+      <table class="ops reveal">
+        <tr><th>Division</th><th>Focus</th></tr>
+        <tr><td><b>YAuto family</b><span class="mono">A/F/T/U/X/Z cores</span></td><td>Automated intraday — equities &amp; ETFs</td></tr>
+        <tr><td><b>YInvest</b></td><td>Indian short-term equity investment</td></tr>
+        <tr><td><b>YBullion</b></td><td>Gold &amp; silver ETFs</td></tr>
+        <tr><td><b>YSPO</b></td><td>SME / IPO listing-day selection</td></tr>
+        <tr><td><b>YUS</b></td><td>U.S. equities (Nasdaq-100)</td></tr>
+        <tr><td><b>YUSTrade</b></td><td>U.S. trade execution layer</td></tr>
+        <tr><td><b>YTradeManual</b></td><td>Manual QC layer — founder-executed</td></tr>
+        <tr><td><b>YOptions</b></td><td>Stock + index options — in final polish &amp; deployment</td></tr>
+        <tr><td><b>YFutures</b></td><td>MCX-based trade execution only — in final polish &amp; deployment</td></tr>
+      </table>
+      <table class="ops reveal">
+        <tr><th>Highlight</th><th>Figure</th></tr>
+        <tr><td><b>Primary automated strategy</b><span class="mono">historical record</span></td><td>250+ live trades, <b>~85% win rate</b></td></tr>
+        <tr><td><b>Investment division</b><span class="mono">realized exits only</span></td><td><b>100% win rate</b>; open positions within guardrails</td></tr>
+        <tr><td><b>Capital discipline</b></td><td>~50% idle — deliberate drawdown cushion</td></tr>
+        <tr><td><b>Substantiation</b></td><td>Every trade broker-report substantiated</td></tr>
+      </table>
+      <div class="callout reveal"><b>No performance promises — ever.</b> Historical is historical; realized is realized; small samples are non-assurance.</div>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap" style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;width:100%">
+  <span>© 2026 Infini Capital <span class="r">■</span></span>
+  <span>Proprietary capital · systematic edge · AI-assisted research</span>
+</div></footer>
+
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
